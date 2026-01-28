@@ -1,0 +1,4 @@
+S2_MSI_L2A:
+  external_metadata: s2_override.json
+L8_OLI_L1:
+  external_metadata: l8_override.json
