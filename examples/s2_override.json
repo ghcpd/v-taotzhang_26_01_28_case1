@@ -1,0 +1,8 @@
+{
+  "description": "Overridden description from external JSON",
+  "keywords": ["override", "s2", "l2a"],
+  "meta": {
+    "processingLevel": "L2A-OVERRIDE",
+    "collection": "COLL-1"
+  }
+}
