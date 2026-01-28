@@ -1,0 +1,280 @@
+User: ## Title
+External JSON Overrides for Product Type Metadata (Client/Server Mode Precedence)**
+
+---
+
+## Problem Statement
+You are working on a small configuration subsystem that stores **product type metadata**. Today, product types are discovered from a provider (client mode) and merged into an in-memory registry.
+
+A new enhancement is needed: allow **extending/overriding** per-product-type metadata using an **external JSON file** whose path (local or remote URL) can be optionally specified in `product_types.yml`.
+
+- In **client mode**, product type properties come **only** from discovery parsing.
+- In **server mode**, product types should start from the **client-mode discovered properties**, then apply **external JSON overrides** per product type.
+
+The current code is functional but lacks the external JSON extension mechanism.
+
+---
+
+## Requirements
+### Functional Requirements
+1. **Add optional external JSON reference**
+   - Each product type entry in `product_types.yml` may include:
+     - `external_metadata: <path-or-url>`
+   - The value can be:
+     - a **relative or absolute local file path**
+     - an **HTTP/HTTPS URL**
+
+2. **Client mode behavior**
+   - In client mode, the registry is populated from discovery only.
+   - External JSON must **not** be applied in client mode.
+
+3. **Server mode behavior**
+   - In server mode, begin with client-mode discovered properties.
+   - Then apply the external JSON file as an **override**:
+     - override wins over discovered values
+     - for nested objects, apply a **deep merge**
+     - non-dict values (lists/scalars) are replaced
+
+4. **Failure handling**
+   - If an external JSON file is missing/unreachable/invalid:
+     - do **not** crash
+     - keep discovered metadata unchanged
+     - record a warning via the logger
+
+---
+
+## Expected Deliverables
+1. **Improved example proposal** (short design note in `docs/proposal.md`) covering:
+   - precedence order (discovery → external override)
+   - how client/server mode is determined
+   - how deep merge works
+   - error handling strategy
+
+2. **Implementation changes** in base code:
+   - load JSON from local path or remote URL
+   - apply deep-merge overrides in server mode only
+   - keep client behavior unchanged
+
+---
+
+## Tasks
+1. **Extend config schema**
+   - Support `external_metadata` in product types YAML config parsing.
+
+2. **Implement JSON loader**
+   - A helper that loads JSON from:
+     - local path (relative paths resolved from the YAML directory)
+     - http/https url
+   - Validate the JSON root is a `dict`; otherwise treat as empty and warn.
+
+3. **Implement deep-merge override**
+   - `deep_merge(base, override)`:
+     - recursively merges dictionaries
+     - override wins
+     - lists/scalars replace base value
+
+4. **Apply overrides in server mode**
+   - After discovery has produced/merged product type configs,
+     apply the external JSON overrides only in server mode.
+
+5. **Write proposal doc**
+   - Add `docs/proposal.md` explaining behavior + examples.
+
+## Supporting Files
+
+* README.md with a simple overview of external JSON overrides for product type metadata (client vs server mode), config examples (`external_metadata`), and instructions for one-click verification
+* One-click verification script: run_tests (run_tests.sh + run_tests.ps1)
+
+  * Creates/activates environment
+  * Installs dependencies
+  * Runs smoke checks to compare **client mode** (discovery only) vs **server mode** (discovery + JSON override) behavior
+  * Prints results and basic performance metrics (e.g., total time, per-product type average)
+* Reusable environment definition (requirements.txt + requirements-dev.txt)
+* FEATURE_SPEC.md describing config schema, precedence rules (discovery → JSON override), deep-merge semantics, and failure handling (warn and continue)
+* perf_test.py for basic performance validation of applying overrides/deep-merge across many product types
+
+
+
+
+GitHub Copilot: I'll help you implement the external JSON overrides feature for product type metadata. Let me start by examining the current codebase to understand the structure.    
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/config.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/discovery.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/gateway.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Created 10 todos
+
+Starting: *Implement deep_merge and JSON loader utils* (1/10)
+
+Replacing 17 lines with 94 lines in [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/utils.py)
+
+
+```
+
+```
+
+
+Starting: *Update config.py for external_metadata* (2/10)
+
+Replacing 12 lines with 34 lines in [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/config.py)
+
+
+```
+
+```
+
+
+Starting: *Update gateway.py with override logic* (3/10)
+
+Replacing 31 lines with 65 lines in [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/gateway.py)
+
+
+```
+
+```
+
+
+Starting: *Create docs/proposal.md* (4/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/docs/proposal.md)
+
+Starting: *Create FEATURE_SPEC.md* (5/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/FEATURE_SPEC.md)
+
+Starting: *Create README.md* (6/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/README.md)
+
+Starting: *Create requirements files* (7/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/requirements.txt)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/requirements-dev.txt)
+
+Starting: *Create perf_test.py* (8/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/perf_test.py)
+
+Starting: *Create run_tests scripts* (9/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/run_tests.ps1)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/run_tests.sh)
+
+Starting: *Create example config and test data* (10/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/overrides/sentinel2.json)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/overrides/landsat8.json)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/product_types.example.yml)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/src/__init__.py)
+
+Completed: *Create example config and test data* (10/10)
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/.gitignore)
+
+Checked workspace, no problems found
+
+Let me now run the tests to verify everything works correctly: 
+
+Ran terminal command: .\run_tests.ps1
+
+I need to fix the test script. There's an issue with quote escaping in the PowerShell script: 
+
+Replacing 111 lines with 109 lines in [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/run_tests.ps1)
+
+
+```
+
+```
+
+
+Ran terminal command: .\run_tests.ps1
+
+Replacing 109 lines with 110 lines in [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/run_tests.ps1)
+
+
+```
+
+```
+
+
+Ran terminal command: .\run_tests.ps1
+
+Perfect! All tests are passing. Let me verify no errors remain and create a final summary: 
+
+Checked workspace, no problems found
+
+Created [](file:///c%3A/Users/v-taotzhang/workspace/case4/v-taotzhang_26_01_28_case1/QUICKSTART.md)
+
+Excellent! I've successfully implemented the external JSON overrides feature for product type metadata. Here's a summary of what was completed:
+
+## ✅ Implementation Complete
+
+### Core Implementation
+1. **utils.py**: Enhanced with proper `deep_merge()` function and `load_json_from_path_or_url()` for loading JSON from local files or remote URLs
+2. **config.py**: Added methods to retrieve external metadata paths and config directory
+3. **gateway.py**: Implemented server mode logic to apply external JSON overrides using deep merge
+4. **__init__.py**: Created package initialization with proper exports
+
+### Documentation
+5. **proposal.md**: Comprehensive design proposal explaining precedence, deep merge, and error handling
+6. **FEATURE_SPEC.md**: Detailed technical specification with API reference, config schema, and examples
+7. **README.md**: Complete user documentation with examples, troubleshooting, and usage instructions
+8. **QUICKSTART.md**: Quick start guide for rapid onboarding
+
+### Testing & Verification
+9. **run_tests.ps1**: Windows PowerShell script for one-click testing
+10. **run_tests.sh**: Linux/macOS bash script for one-click testing
+11. **perf_test.py**: Performance benchmarking for deep merge, JSON loading, and scalability
+
+### Dependencies & Configuration
+12. **requirements.txt**: Runtime dependencies (PyYAML)
+13. **requirements-dev.txt**: Development dependencies (pytest, pytest-benchmark)
+14. **.gitignore**: Git ignore patterns for Python projects
+
+### Example Files
+15. **sentinel2.json**: Example external JSON override for Sentinel-2
+16. **landsat8.json**: Example external JSON override for Landsat 8
+17. **product_types.example.yml**: Example configuration file
+
+## 🎯 Test Results
+
+All tests **PASSED** successfully:
+- ✅ Client mode (discovery only) - 0.03 ms
+- ✅ Server mode (discovery + overrides) - 4.59 ms
+- ✅ 6/6 smoke tests passed
+- ✅ Performance benchmarks completed
+
+## 🚀 Key Features Implemented
+
+1. **Mode-Based Operation**: Client mode (discovery only) vs Server mode (discovery + overrides)
+2. **Deep Merge**: Recursive merging of nested dictionaries with override precedence
+3. **Flexible Sources**: Support for local files (relative/absolute) and HTTP(S) URLs
+4. **Graceful Failure**: Warns on errors, never crashes, preserves discovered data
+5. **Performance**: Minimal overhead (~1-5ms per product type)
+
+## 📊 Performance Metrics
+
+- **Deep merge**: 0.0005-0.01 ms per operation
+- **JSON loading**: 0.5-0.7 ms (local files)
+- **Override overhead**: ~4.5 ms for 2 products
+- **Scalability**: Linear with number of product types
+
+## 🎬 Next Steps
+
+Run the one-click verification:
+```powershell
+.\run_tests.ps1
+```
+
+This will verify that client mode uses discovery only, while server mode applies external JSON overrides with proper deep merging.
+
+Made changes.

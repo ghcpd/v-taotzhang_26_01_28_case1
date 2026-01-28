@@ -1,0 +1,13 @@
+{
+    "title":  "Sentinel-2 MSI Level-2A (Enhanced)",
+    "description":  "External override applied in server mode",
+    "meta":  {
+                 "processingLevel":  "L2A-Custom",
+                 "customField":  "server-mode-value"
+             },
+    "keywords":  [
+                     "sentinel",
+                     "enhanced",
+                     "custom"
+                 ]
+}

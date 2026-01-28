@@ -1,0 +1,8 @@
+{
+    "title":  "Landsat 8 OLI Level-1 (Enhanced)",
+    "description":  "External override for Landsat",
+    "meta":  {
+                 "processingLevel":  "L1-Custom",
+                 "customField":  "enhanced"
+             }
+}

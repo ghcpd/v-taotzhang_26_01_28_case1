@@ -1,0 +1,17 @@
+# Product Types Configuration
+# 
+# This file demonstrates external JSON override configuration.
+# Use 'external_metadata' field to specify a path or URL to an external JSON file
+# that will override/extend the discovered product type metadata in server mode.
+
+S2_MSI_L2A:
+  external_metadata: "overrides/sentinel2.json"
+  # In server mode, this product type will have metadata from discovery + sentinel2.json override
+
+L8_OLI_L1:
+  external_metadata: "overrides/landsat8.json"
+  # In server mode, this product type will have metadata from discovery + landsat8.json override
+
+# Example with no external override (uses discovery only in both modes):
+# VIIRS_DNB:
+#   # No external_metadata field - uses discovery only
