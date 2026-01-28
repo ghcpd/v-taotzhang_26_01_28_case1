@@ -1,0 +1,7 @@
+﻿product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/s2_override.json
+  L8_OLI_L1:
+    external_metadata: overrides/l8_override.json
+  CUSTOM_ONLY:
+    external_metadata: overrides/custom_only.json
