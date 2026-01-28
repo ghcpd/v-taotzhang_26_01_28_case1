@@ -1,0 +1,9 @@
+{
+  "title": "Landsat 8 OLI Level-1 (Override Title)",
+  "keywords": ["landsat", "oli", "override"],
+  "meta": {
+    "platform": "Landsat-8",
+    "processingLevel": "L1",
+    "collection": "C2"
+  }
+}

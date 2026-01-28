@@ -1,0 +1,8 @@
+{
+  "title": "Extra Product Type",
+  "description": "Defined only in external override",
+  "meta": {
+    "platform": "Custom",
+    "processingLevel": "X1"
+  }
+}

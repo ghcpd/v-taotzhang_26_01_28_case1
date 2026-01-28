@@ -1,0 +1,11 @@
+{
+  "description": "Overridden description from external JSON",
+  "keywords": ["sentinel", "msi", "override"],
+  "meta": {
+    "processingLevel": "L2A-OVERRIDDEN",
+    "sensor": "MSI"
+  },
+  "extra": {
+    "newField": "newValue"
+  }
+}
