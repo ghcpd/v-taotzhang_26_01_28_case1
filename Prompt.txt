@@ -1,0 +1,81 @@
+## Title
+External JSON Overrides for Product Type Metadata (Client/Server Mode Precedence)**
+
+---
+
+## Problem Statement
+You are working on a small configuration subsystem that stores **product type metadata**. Today, product types are discovered from a provider (client mode) and merged into an in-memory registry.
+
+A new enhancement is needed: allow **extending/overriding** per-product-type metadata using an **external JSON file** whose path (local or remote URL) can be optionally specified in `product_types.yml`.
+
+- In **client mode**, product type properties come **only** from discovery parsing.
+- In **server mode**, product types should start from the **client-mode discovered properties**, then apply **external JSON overrides** per product type.
+
+The current code is functional but lacks the external JSON extension mechanism.
+
+---
+
+## Requirements
+### Functional Requirements
+1. **Add optional external JSON reference**
+   - Each product type entry in `product_types.yml` may include:
+     - `external_metadata: <path-or-url>`
+   - The value can be:
+     - a **relative or absolute local file path**
+     - an **HTTP/HTTPS URL**
+
+2. **Client mode behavior**
+   - In client mode, the registry is populated from discovery only.
+   - External JSON must **not** be applied in client mode.
+
+3. **Server mode behavior**
+   - In server mode, begin with client-mode discovered properties.
+   - Then apply the external JSON file as an **override**:
+     - override wins over discovered values
+     - for nested objects, apply a **deep merge**
+     - non-dict values (lists/scalars) are replaced
+
+4. **Failure handling**
+   - If an external JSON file is missing/unreachable/invalid:
+     - do **not** crash
+     - keep discovered metadata unchanged
+     - record a warning via the logger
+
+---
+
+## Expected Deliverables
+1. **Improved example proposal** (short design note in `docs/proposal.md`) covering:
+   - precedence order (discovery → external override)
+   - how client/server mode is determined
+   - how deep merge works
+   - error handling strategy
+
+2. **Implementation changes** in base code:
+   - load JSON from local path or remote URL
+   - apply deep-merge overrides in server mode only
+   - keep client behavior unchanged
+
+---
+
+## Tasks
+1. **Extend config schema**
+   - Support `external_metadata` in product types YAML config parsing.
+
+2. **Implement JSON loader**
+   - A helper that loads JSON from:
+     - local path (relative paths resolved from the YAML directory)
+     - http/https url
+   - Validate the JSON root is a `dict`; otherwise treat as empty and warn.
+
+3. **Implement deep-merge override**
+   - `deep_merge(base, override)`:
+     - recursively merges dictionaries
+     - override wins
+     - lists/scalars replace base value
+
+4. **Apply overrides in server mode**
+   - After discovery has produced/merged product type configs,
+     apply the external JSON overrides only in server mode.
+
+5. **Write proposal doc**
+   - Add `docs/proposal.md` explaining behavior + examples.
