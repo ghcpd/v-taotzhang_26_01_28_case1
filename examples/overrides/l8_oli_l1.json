@@ -1,0 +1,6 @@
+{
+  "title": "Landsat 8 OLI Level-1 (Override)",
+  "meta": {
+    "processingLevel": "L1-OVERRIDE"
+  }
+}

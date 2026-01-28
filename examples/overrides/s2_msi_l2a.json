@@ -1,0 +1,8 @@
+{
+  "description": "Overridden description (server mode)",
+  "keywords": ["sentinel-2", "msi", "l2a", "override"],
+  "meta": {
+    "processingLevel": "L2A-OVERRIDE",
+    "newField": true
+  }
+}
