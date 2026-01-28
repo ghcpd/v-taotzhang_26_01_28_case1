@@ -79,3 +79,18 @@ The current code is functional but lacks the external JSON extension mechanism.
 
 5. **Write proposal doc**
    - Add `docs/proposal.md` explaining behavior + examples.
+
+## Supporting Files
+
+* README.md with a simple overview of external JSON overrides for product type metadata (client vs server mode), config examples (`external_metadata`), and instructions for one-click verification
+* One-click verification script: run_tests (run_tests.sh + run_tests.ps1)
+
+  * Creates/activates environment
+  * Installs dependencies
+  * Runs smoke checks to compare **client mode** (discovery only) vs **server mode** (discovery + JSON override) behavior
+  * Prints results and basic performance metrics (e.g., total time, per-product type average)
+* Reusable environment definition (requirements.txt + requirements-dev.txt)
+* FEATURE_SPEC.md describing config schema, precedence rules (discovery → JSON override), deep-merge semantics, and failure handling (warn and continue)
+* perf_test.py for basic performance validation of applying overrides/deep-merge across many product types
+
+
