@@ -1,0 +1,8 @@
+# Example product types config
+# Keys are product type IDs; each value may include `external_metadata`.
+
+S2_MSI_L2A:
+  external_metadata: overrides/s2_msi_l2a.json
+
+L8_OLI_L1:
+  external_metadata: overrides/l8_oli_l1.json
