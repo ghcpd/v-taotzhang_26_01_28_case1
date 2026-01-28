@@ -1,0 +1,6 @@
+﻿{
+  "title": "Custom Only Product",
+  "description": "Only from override",
+  "keywords": ["custom"],
+  "meta": {"platform": "Custom", "processingLevel": "X"}
+}

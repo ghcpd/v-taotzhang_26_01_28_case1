@@ -1,0 +1,8 @@
+﻿{
+  "description": "Override S2 description",
+  "keywords": ["sentinel", "msi", "l2a", "override"],
+  "meta": {
+    "processingLevel": "L2A-OVR",
+    "extra": {"owner": "server"}
+  }
+}

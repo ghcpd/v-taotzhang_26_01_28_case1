@@ -1,0 +1,1435 @@
+User: ## Title
+External JSON Overrides for Product Type Metadata (Client/Server Mode Precedence)**
+
+---
+
+## Problem Statement
+You are working on a small configuration subsystem that stores **product type metadata**. Today, product types are discovered from a provider (client mode) and merged into an in-memory registry.
+
+A new enhancement is needed: allow **extending/overriding** per-product-type metadata using an **external JSON file** whose path (local or remote URL) can be optionally specified in `product_types.yml`.
+
+- In **client mode**, product type properties come **only** from discovery parsing.
+- In **server mode**, product types should start from the **client-mode discovered properties**, then apply **external JSON overrides** per product type.
+
+The current code is functional but lacks the external JSON extension mechanism.
+
+---
+
+## Requirements
+### Functional Requirements
+1. **Add optional external JSON reference**
+   - Each product type entry in `product_types.yml` may include:
+     - `external_metadata: <path-or-url>`
+   - The value can be:
+     - a **relative or absolute local file path**
+     - an **HTTP/HTTPS URL**
+
+2. **Client mode behavior**
+   - In client mode, the registry is populated from discovery only.
+   - External JSON must **not** be applied in client mode.
+
+3. **Server mode behavior**
+   - In server mode, begin with client-mode discovered properties.
+   - Then apply the external JSON file as an **override**:
+     - override wins over discovered values
+     - for nested objects, apply a **deep merge**
+     - non-dict values (lists/scalars) are replaced
+
+4. **Failure handling**
+   - If an external JSON file is missing/unreachable/invalid:
+     - do **not** crash
+     - keep discovered metadata unchanged
+     - record a warning via the logger
+
+---
+
+## Expected Deliverables
+1. **Improved example proposal** (short design note in `docs/proposal.md`) covering:
+   - precedence order (discovery → external override)
+   - how client/server mode is determined
+   - how deep merge works
+   - error handling strategy
+
+2. **Implementation changes** in base code:
+   - load JSON from local path or remote URL
+   - apply deep-merge overrides in server mode only
+   - keep client behavior unchanged
+
+---
+
+## Tasks
+1. **Extend config schema**
+   - Support `external_metadata` in product types YAML config parsing.
+
+2. **Implement JSON loader**
+   - A helper that loads JSON from:
+     - local path (relative paths resolved from the YAML directory)
+     - http/https url
+   - Validate the JSON root is a `dict`; otherwise treat as empty and warn.
+
+3. **Implement deep-merge override**
+   - `deep_merge(base, override)`:
+     - recursively merges dictionaries
+     - override wins
+     - lists/scalars replace base value
+
+4. **Apply overrides in server mode**
+   - After discovery has produced/merged product type configs,
+     apply the external JSON overrides only in server mode.
+
+5. **Write proposal doc**
+   - Add `docs/proposal.md` explaining behavior + examples.
+
+## Supporting Files
+
+* README.md with a simple overview of external JSON overrides for product type metadata (client vs server mode), config examples (`external_metadata`), and instructions for one-click verification
+* One-click verification script: run_tests (run_tests.sh + run_tests.ps1)
+
+  * Creates/activates environment
+  * Installs dependencies
+  * Runs smoke checks to compare **client mode** (discovery only) vs **server mode** (discovery + JSON override) behavior
+  * Prints results and basic performance metrics (e.g., total time, per-product type average)
+* Reusable environment definition (requirements.txt + requirements-dev.txt)
+* FEATURE_SPEC.md describing config schema, precedence rules (discovery → JSON override), deep-merge semantics, and failure handling (warn and continue)
+* perf_test.py for basic performance validation of applying overrides/deep-merge across many product types
+
+
+
+
+GitHub Copilot: Created 9 todos
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/config.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/discovery.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/gateway.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1)
+
+Completed: *Review existing codebase* (1/9)
+
+Switched to Plan agent
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Searched for text `def deep_merge` (`**/src/utils.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Searched for text `def deep_merge` (`**/src/utils.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#6-6), lines 6 to 18
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#5-5), lines 5 to 18
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#7-7), lines 7 to 18
+
+Searched for text `Placeholder. Enhance as needed` (`**/src/utils.py`), 1 result
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#9-9), lines 9 to 16
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#7-7), lines 7 to 18
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#1-1), lines 1 to 5
+
+Ran terminal command: $content = @'
+import copy
+import json
+import logging
+import os
+from typing import Any, Dict, Optional
+
+
+def is_server_mode(mode: str) -> bool:
+    """
+    mode is either 'client' or 'server'
+    """
+    return mode.strip().lower() == "server"
+
+
+def deep_merge(base: Dict[str, Any], override: Dict[str, Any], *, inplace: bool = False) -> Dict[str, Any]:
+    """
+    Recursively merge dictionaries.
+
+    - Dict values merge recursively (override wins for conflicting keys)
+    - Lists/scalars replace base values
+    - Returns merged dict; `inplace=False` (default) avoids mutating `base`
+    """
+    if base is None:
+        base = {}
+    if override is None:
+        return copy.deepcopy(base) if not inplace else base
+
+    if not isinstance(base, dict) or not isinstance(override, dict):
+        # If either is not a dict, override replaces base entirely
+        return copy.deepcopy(override)
+
+    result = base if inplace else copy.deepcopy(base)
+    for key, override_val in override.items():
+        if key in result and isinstance(result[key], dict) and isinstance(override_val, dict):
+            result[key] = deep_merge(result[key], override_val, inplace=True)
+        else:
+            result[key] = copy.deepcopy(override_val)
+    return result
+
+
+def load_json_from_source(source: str, base_dir: Optional[str] = None, logger: Optional[logging.Logger] = None) -> Dict[str, Any]:
+    """
+    Load JSON from a local path (relative to base_dir if provided) or http(s) URL.
+
+    Returns a dict if JSON root is a mapping; otherwise returns empty dict and logs a warning.
+    On any failure, returns empty dict and logs a warning.
+    """
+    log = logger or logging.getLogger("utils")
+    if not source:
+        return {}
+
+    def _warn(msg: str, exc: Optional[Exception] = None):
+        if exc:
+            log.warning("%s: %s", msg, exc)
+        else:
+            log.warning("%s", msg)
+
+    try:
+        if source.startswith("http://") or source.startswith("https://"):
+            try:
+                import requests  # lazy import to keep base deps minimal
+            except ImportError as exc:
+                _warn(f"requests not installed; cannot fetch URL {source}", exc)
+                return {}
+            resp = requests.get(source, timeout=10)
+            resp.raise_for_status()
+            data = resp.text
+        else:
+            path = source
+            if base_dir and not os.path.isabs(path):
+                path = os.path.join(base_dir, path)
+            if not os.path.exists(path):
+                _warn(f"External metadata file not found: {path}")
+                return {}
+            with open(path, "r", encoding="utf-8") as f:
+                data = f.read()
+
+        parsed = json.loads(data)
+        if not isinstance(parsed, dict):
+            _warn(f"External metadata root is not a JSON object for source {source}; ignoring")
+            return {}
+        return parsed
+    except Exception as exc:  # noqa: BLE001
+        _warn(f"Failed to load external metadata from {source}", exc)
+        return {}
+'@;
+Set-Content -Path .\src\utils.py -Value $content -Encoding UTF8
+
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/config.py)
+
+Ran terminal command: $content = @'
+import os
+from dataclasses import dataclass
+from typing import Dict, Any
+
+import yaml
+
+
+@dataclass
+class ProductTypesConfig:
+    """Holds the loaded product types config (usually from product_types.yml)."""
+
+    source: Dict[str, Dict[str, Any]]
+    config_path: str
+
+    @property
+    def config_dir(self) -> str:
+        return os.path.dirname(os.path.abspath(self.config_path)) if self.config_path else os.getcwd()
+
+    def get(self, product_type_id: str) -> Dict[str, Any]:
+        return self.source.get(product_type_id, {}) or {}
+
+    def get_external_metadata_ref(self, product_type_id: str) -> str:
+        cfg = self.get(product_type_id)
+        val = cfg.get("external_metadata") if isinstance(cfg, dict) else None
+        return val if isinstance(val, str) else ""
+
+
+def load_product_types_config(config_path: str) -> ProductTypesConfig:
+    """
+    Load product types YAML. Supports two shapes:
+    - root mapping of product_type_id -> config dict
+    - mapping with top-level key `product_types`
+    """
+    if not os.path.exists(config_path):
+        raise FileNotFoundError(f"product types config not found: {config_path}")
+
+    with open(config_path, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+
+    if not isinstance(data, dict):
+        raise ValueError(f"Invalid product types config format (expected mapping), got: {type(data)}")
+
+    product_types = data.get("product_types") if "product_types" in data else data
+    if not isinstance(product_types, dict):
+        raise ValueError("product_types must be a mapping of id -> config")
+
+    # Normalize entries to dicts
+    normalized: Dict[str, Dict[str, Any]] = {}
+    for pid, cfg in product_types.items():
+        if cfg is None:
+            cfg = {}
+        if not isinstance(cfg, dict):
+            raise ValueError(f"product type '{pid}' config must be a mapping, got {type(cfg)}")
+        normalized[pid] = cfg
+
+    return ProductTypesConfig(source=normalized, config_path=os.path.abspath(config_path))
+'@;
+Set-Content -Path .\src\config.py -Value $content -Encoding UTF8
+
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/gateway.py)
+
+Ran terminal command: $content = @'
+import logging
+from typing import Dict, Any
+
+from .config import ProductTypesConfig
+from .discovery import ProviderDiscovery
+from .utils import is_server_mode, deep_merge, load_json_from_source
+
+logger = logging.getLogger("gateway")
+
+
+class Gateway:
+    """
+    Maintains a registry of product types.
+
+    - In client mode: registry is built from discovery only.
+    - In server mode: should start from client-mode discovery output,
+      then override with external JSON specified per product type in product_types.yml.
+    """
+
+    def __init__(self, product_types_config: ProductTypesConfig, mode: str = "client"):
+        self.product_types_config = product_types_config
+        self.mode = mode
+        self._registry: Dict[str, Dict[str, Any]] = {}
+
+    def refresh_from_discovery(self) -> None:
+        """Refresh internal registry from provider discovery (client-mode source of truth).
+
+        In server mode, apply external JSON overrides per product type after discovery.
+        """
+        discovered = ProviderDiscovery().discover_product_types()
+        # Start from discovered values
+        self._registry = {k: dict(v) for k, v in discovered.items()}
+
+        if not is_server_mode(self.mode):
+            return
+
+        # Apply external overrides where configured
+        for product_type_id, cfg in self.product_types_config.source.items():
+            ext_ref = self.product_types_config.get_external_metadata_ref(product_type_id)
+            if not ext_ref:
+                continue
+
+            override_data = load_json_from_source(ext_ref, base_dir=self.product_types_config.config_dir, logger=logger)
+            if not override_data:
+                # load_json_from_source already logged warnings
+                continue
+
+            base_data = self._registry.get(product_type_id, {})
+            merged = deep_merge(base_data, override_data, inplace=False)
+            self._registry[product_type_id] = merged
+
+    def get_registry(self) -> Dict[str, Dict[str, Any]]:
+        return self._registry
+'@;
+Set-Content -Path .\src\gateway.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: New-Item -ItemType Directory -Path .\docs -Force | Out-Null; New-Item -ItemType Directory -Path .\tests -Force | Out-Null; New-Item -ItemType Directory -Path .\tests\data -Force | Out-Null
+
+Ran terminal command: $content = @'
+# External JSON Overrides for Product Type Metadata
+
+## Overview
+- **Client mode**: registry built from provider discovery only.
+- **Server mode**: start with discovery, then **apply external JSON overrides** per product type as defined in `product_types.yml` (`external_metadata` key).
+- **Override precedence**: `discovery → external JSON` (external wins). Deep merge for dicts; lists/scalars replace.
+- **Failure handling**: missing/unreachable/invalid JSON → log warning, keep discovered metadata unchanged.
+
+## Config example (`product_types.yml`)
+```yaml
+product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/s2_msi_l2a.json   # relative to this YAML file
+  L8_OLI_L1:
+    external_metadata: https://example.com/overrides/l8.json
+```
+
+### Example override JSON (`overrides/s2_msi_l2a.json`)
+```json
+{
+  "description": "Server override description",
+  "keywords": ["sentinel", "msi", "l2a", "server"],
+  "meta": {
+    "processingLevel": "L2A-OVERRIDE",
+    "extra": {"owner": "copilot"}
+  }
+}
+```
+
+## One-click verification
+Run the provided script appropriate for your OS:
+
+- **Windows PowerShell**: `./run_tests.ps1`
+- **Linux/macOS**: `./run_tests.sh`
+
+What it does:
+1. Creates/activates a virtualenv
+2. Installs `requirements-dev.txt`
+3. Runs `pytest` smoke tests (client vs server mode)
+4. Runs `perf_test.py` for basic performance metrics
+
+## Key files
+- `src/config.py` — YAML loader (`load_product_types_config`), `ProductTypesConfig`
+- `src/utils.py` — `is_server_mode`, `deep_merge`, `load_json_from_source`
+- `src/gateway.py` — applies overrides in server mode only
+- `docs/proposal.md` — design note (precedence, mode detection, merge semantics, error handling)
+- `FEATURE_SPEC.md` — schema + behavior spec
+- `perf_test.py` — performance validation
+- `run_tests.sh` / `run_tests.ps1` — one-click verification
+
+## Notes
+- Relative `external_metadata` paths resolve from the directory containing `product_types.yml`.
+- JSON root **must** be an object; otherwise it is ignored with a warning.
+- `requests` is used for HTTP(S) fetches; ensure it is installed via requirements.
+'@; Set-Content -Path .\README.md -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+# FEATURE_SPEC: External JSON Overrides for Product Type Metadata
+
+## Scope
+Allow per-product-type metadata overrides via external JSON (file path or URL) specified in `product_types.yml`. Apply only in **server mode**; **client mode** remains discovery-only.
+
+## Config Schema
+```yaml
+product_types:
+  <product_type_id>:
+    external_metadata: <path-or-url>  # optional string; relative paths resolve from YAML directory
+    # ... future per-product-type config fields ...
+```
+- Top-level may optionally omit `product_types` and directly map ids → config objects.
+- `external_metadata` must be a string when present.
+
+## Mode Determination
+- `is_server_mode(mode: str)` returns `True` when `mode.lower() == "server"`.
+- `Gateway(mode="client"|"server")` controls behavior; default is `client`.
+
+## Precedence & Merge Semantics
+1. **Discovery (client-mode source of truth)** — `ProviderDiscovery().discover_product_types()` produces base metadata.
+2. **External JSON override (server mode only)** — applied per product type when `external_metadata` is provided.
+
+`deep_merge(base, override)` rules:
+- If both values for a key are dicts → recurse and merge (**override wins** for conflicts)
+- Otherwise (lists, scalars, None, or mismatched types) → **override replaces base**
+- Returns merged dict; default behavior avoids mutating inputs
+
+## Failure Handling
+- Missing file / unreachable URL / invalid JSON / non-dict JSON root:
+  - Log **warning** with context
+  - Skip override; keep discovered metadata unchanged
+  - No exceptions propagate to callers
+
+## External JSON Loader
+- `load_json_from_source(source, base_dir=None)`:
+  - HTTP/HTTPS via `requests.get(..., timeout=10)`
+  - Local files; relative paths resolved from `base_dir` (usually YAML directory)
+  - Must return a dict; otherwise return `{}` and log warning
+
+## Gateway Behavior
+- `refresh_from_discovery()`:
+  - Always populate registry from discovery output
+  - If **server mode**: for each product type in config with `external_metadata`, load JSON and `deep_merge` into registry entry (create entry if missing)
+- Registry remains unchanged in client mode aside from discovery refresh
+
+## Logging
+- Use logger `gateway` for override application warnings
+- `utils` logger for generic loader/deep-merge warnings
+
+## Validation & Tests
+- Unit tests
+  - `deep_merge` recursion and replacement semantics
+  - JSON loader (file + URL, invalid JSON, non-dict root, missing file)
+  - Gateway client vs server mode behavior; overrides applied; non-discovered type added; failure handling
+- Smoke tests via `run_tests.sh` / `run_tests.ps1`
+- `perf_test.py` for basic timing across many product types
+
+## Performance Considerations
+- JSON loads are per product type with `external_metadata`; ensure timeouts on HTTP
+- `deep_merge` avoids excessive object creation by optional `inplace` parameter; default non-destructive for safety
+- Perf test scales to thousands of product types to observe average merge time
+'@; Set-Content -Path .\FEATURE_SPEC.md -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+# Proposal: External JSON Overrides (Client vs Server Mode)
+
+## Precedence
+1. **Discovery (client-mode)** provides base metadata (`ProviderDiscovery.discover_product_types`).
+2. **External JSON override** (server mode only) is loaded per product type via `external_metadata` in `product_types.yml` and **deep-merged** into the base. Override wins for conflicts.
+
+## Mode Determination
+- Gateway is instantiated with `mode` (`"client"` default). `is_server_mode(mode)` returns `True` when `mode.lower() == "server"`.
+- Client mode: discovery only; ignore external JSON.
+- Server mode: discovery first, then per-product-type JSON overrides.
+
+## Deep Merge Semantics
+- Dict vs dict → recurse; override wins on conflicts
+- Lists/scalars/None/mismatched types → override replaces base
+- Non-mutating by default (`deep_merge(..., inplace=False)`)
+
+## Error Handling Strategy
+- JSON loader supports:
+  - Local files (relative paths resolved against YAML directory)
+  - HTTP/HTTPS URLs (via `requests`, 10s timeout)
+- Validate JSON root is an object; otherwise warn and skip
+- On any failure (missing file, network error, JSON decode error): **log a warning**, skip override, keep discovered metadata unchanged
+
+## Rationale
+- Keeps client-mode behavior untouched; server mode composes on top of discovery to ensure consistency with client representations.
+- Deep merge allows additive nested overrides without replacing entire objects; list replacement keeps semantics unambiguous.
+- Non-crashing, warning-only failures align with resiliency requirements.
+'@; Set-Content -Path .\docs\proposal.md -Value $content -Encoding UTF8
+
+
+Ran terminal command: New-Item -ItemType Directory -Path .\tests\data\overrides -Force | Out-Null
+
+Ran terminal command: $content = @'
+product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/s2_override.json
+  L8_OLI_L1:
+    external_metadata: overrides/l8_override.json
+  CUSTOM_ONLY:
+    external_metadata: overrides/custom_only.json
+'@; Set-Content -Path .\tests\data\product_types.yml -Value $content -Encoding UTF8
+
+
+Ran terminal command: $s2 = @'
+{
+  "description": "Override S2 description",
+  "keywords": ["sentinel", "msi", "l2a", "override"],
+  "meta": {
+    "processingLevel": "L2A-OVR",
+    "extra": {"owner": "server"}
+  }
+}
+'@; Set-Content -Path .\tests\data\overrides\s2_override.json -Value $s2 -Encoding UTF8
+
+
+Ran terminal command: $l8 = @'
+{
+  "description": "Override L8 description",
+  "meta": {
+    "platform": "Landsat-8",
+    "processingLevel": "L1-OVR",
+    "sensor": "OLI"
+  }
+}
+'@; Set-Content -Path .\tests\data\overrides\l8_override.json -Value $l8 -Encoding UTF8
+
+
+Ran terminal command: $custom = @'
+{
+  "title": "Custom Only Product",
+  "description": "Only from override",
+  "keywords": ["custom"],
+  "meta": {"platform": "Custom", "processingLevel": "X"}
+}
+'@; Set-Content -Path .\tests\data\overrides\custom_only.json -Value $custom -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+import json
+import os
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+
+import pytest
+
+from src.utils import deep_merge, load_json_from_source
+
+
+def test_deep_merge_nested_and_override():
+    base = {"a": 1, "b": {"c": 2, "d": {"e": 3}}, "list": [1, 2]}
+    override = {"a": 10, "b": {"d": {"f": 4}}, "list": [9]}
+    merged = deep_merge(base, override)
+    assert merged == {
+        "a": 10,
+        "b": {"c": 2, "d": {"e": 3, "f": 4}},
+        "list": [9],
+    }
+    # ensure base not mutated
+    assert base["a"] == 1
+    assert base["b"]["d"] == {"e": 3}
+
+
+def test_deep_merge_non_dict_override_replaces():
+    base = {"a": {"nested": 1}}
+    override = {"a": 5}
+    merged = deep_merge(base, override)
+    assert merged == {"a": 5}
+
+
+def test_load_json_from_source_with_file(tmp_path: Path):
+    data = {"foo": "bar"}
+    file_path = tmp_path / "data.json"
+    file_path.write_text(json.dumps(data), encoding="utf-8")
+    loaded = load_json_from_source(str(file_path))
+    assert loaded == data
+
+
+def test_load_json_from_source_invalid_json_warns(caplog, tmp_path: Path):
+    caplog.set_level("WARNING")
+    file_path = tmp_path / "bad.json"
+    file_path.write_text("not-json", encoding="utf-8")
+    loaded = load_json_from_source(str(file_path))
+    assert loaded == {}
+    assert any("Failed to load external metadata" in rec.message for rec in caplog.records)
+
+
+def test_load_json_from_source_non_dict_root(caplog, tmp_path: Path):
+    caplog.set_level("WARNING")
+    file_path = tmp_path / "list.json"
+    file_path.write_text(json.dumps([1, 2, 3]), encoding="utf-8")
+    loaded = load_json_from_source(str(file_path))
+    assert loaded == {}
+    assert any("root is not a JSON object" in rec.message for rec in caplog.records)
+
+
+def _start_http_server(content: str, port: int):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(content.encode("utf-8"))
+
+        def log_message(self, format, *args):  # noqa: A003
+            return  # silence server logs
+
+    httpd = HTTPServer(("localhost", port), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    return httpd
+
+
+def test_load_json_from_source_http(tmp_path: Path):
+    payload = {"hello": "world"}
+    port = 8009
+    httpd = _start_http_server(json.dumps(payload), port)
+    try:
+        loaded = load_json_from_source(f"http://localhost:{port}/data.json")
+        assert loaded == payload
+    finally:
+        httpd.shutdown()
+'@; Set-Content -Path .\tests\test_utils.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from src.config import load_product_types_config
+from src.gateway import Gateway
+from src.utils import is_server_mode
+
+
+def test_is_server_mode():
+    assert is_server_mode("server")
+    assert is_server_mode("Server")
+    assert not is_server_mode("client")
+
+
+def _load_test_config() -> str:
+    return str(Path(__file__).parent / "data" / "product_types.yml")
+
+
+def test_gateway_client_mode_ignores_overrides(monkeypatch):
+    cfg_path = _load_test_config()
+    cfg = load_product_types_config(cfg_path)
+    gw = Gateway(cfg, mode="client")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    # should match discovery (keywords unchanged) and no CUSTOM_ONLY entry
+    assert "S2_MSI_L2A" in reg
+    assert "CUSTOM_ONLY" not in reg
+    assert reg["S2_MSI_L2A"]["keywords"] == ["sentinel", "msi", "l2a"]
+
+
+def test_gateway_server_mode_applies_overrides(tmp_path: Path):
+    cfg_path = _load_test_config()
+    cfg = load_product_types_config(cfg_path)
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+
+    # S2 should have overrides applied
+    s2 = reg["S2_MSI_L2A"]
+    assert s2["description"] == "Override S2 description"
+    assert s2["keywords"] == ["sentinel", "msi", "l2a", "override"]
+    # deep merge nested meta
+    assert s2["meta"]["processingLevel"] == "L2A-OVR"
+    assert s2["meta"]["extra"]["owner"] == "server"
+
+    # L8 overrides should merge meta and replace description
+    l8 = reg["L8_OLI_L1"]
+    assert l8["description"] == "Override L8 description"
+    assert l8["meta"]["processingLevel"] == "L1-OVR"
+    assert l8["meta"]["sensor"] == "OLI"  # new field from override
+
+    # CUSTOM_ONLY should be added even if not discovered
+    custom = reg["CUSTOM_ONLY"]
+    assert custom["title"] == "Custom Only Product"
+
+
+def test_gateway_server_mode_missing_file_warns(caplog, tmp_path: Path):
+    caplog.set_level(logging.WARNING)
+    # Create a config with a missing file reference
+    yml = tmp_path / "product_types.yml"
+    yml.write_text(
+        """
+product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/missing.json
+""",
+        encoding="utf-8",
+    )
+    cfg = load_product_types_config(str(yml))
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    # registry should still have discovered values unchanged
+    assert reg["S2_MSI_L2A"]["description"] == "Discovered description"
+    assert any("External metadata file not found" in rec.message for rec in caplog.records)
+
+
+def test_gateway_server_mode_invalid_json_warns(caplog, tmp_path: Path):
+    caplog.set_level(logging.WARNING)
+    yml = tmp_path / "product_types.yml"
+    overrides_dir = tmp_path / "overrides"
+    overrides_dir.mkdir()
+    bad_json = overrides_dir / "bad.json"
+    bad_json.write_text("not-json", encoding="utf-8")
+    yml.write_text(
+        f"""
+product_types:
+  S2_MSI_L2A:
+    external_metadata: {bad_json.name}
+""",
+        encoding="utf-8",
+    )
+    cfg = load_product_types_config(str(yml))
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    assert reg["S2_MSI_L2A"]["description"] == "Discovered description"
+    assert any("Failed to load external metadata" in rec.message or "root is not a JSON object" in rec.message for rec in caplog.records)
+'@; Set-Content -Path .\tests\test_gateway.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+"""
+perf_test.py - basic performance validation of applying overrides/deep-merge across many product types
+"""
+import json
+import tempfile
+import time
+from pathlib import Path
+
+from src.config import load_product_types_config
+from src.gateway import Gateway
+from src.discovery import ProviderDiscovery
+
+
+def _generate_discovery(n: int):
+    return {
+        f"PT_{i}": {
+            "title": f"Product {i}",
+            "description": "Discovered description",
+            "meta": {"platform": f"Platform-{i%5}", "processingLevel": f"L{i%3}"},
+        }
+        for i in range(n)
+    }
+
+
+def _generate_overrides(dir_path: Path, n: int):
+    yml_lines = ["product_types:"]
+    for i in range(n):
+        pid = f"PT_{i}"
+        override = {
+            "description": f"Override description {i}",
+            "meta": {"processingLevel": f"L{i%7}-OVR", "extra": {"owner": "server"}},
+        }
+        file_path = dir_path / f"{pid}.json"
+        file_path.write_text(json.dumps(override), encoding="utf-8")
+        yml_lines.append(f"  {pid}:")
+        yml_lines.append(f"    external_metadata: {file_path.name}")
+    yml_path = dir_path / "product_types.yml"
+    yml_path.write_text("\n".join(yml_lines) + "\n", encoding="utf-8")
+    return yml_path
+
+
+def run(n: int = 2000):
+    # Monkeypatch discovery
+    ProviderDiscovery.discover_product_types = lambda self: _generate_discovery(n)
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_path = Path(tmpdir)
+        yml_path = _generate_overrides(tmp_path, n)
+        cfg = load_product_types_config(str(yml_path))
+        gateway = Gateway(cfg, mode="server")
+
+        t0 = time.perf_counter()
+        gateway.refresh_from_discovery()
+        t1 = time.perf_counter()
+        reg = gateway.get_registry()
+
+        assert len(reg) == n
+        # Spot-check a few entries
+        for i in (0, n // 2, n - 1):
+            pid = f"PT_{i}"
+            meta = reg[pid]["meta"]
+            assert meta["processingLevel"].endswith("-OVR")
+            assert meta["extra"]["owner"] == "server"
+
+        total = t1 - t0
+        print(f"✅ Perf test completed for {n} product types")
+        print(f"⏱️ Total time: {total:.4f}s; per product: {total/n*1000:.4f} ms")
+
+
+if __name__ == "__main__":
+    run()
+'@; Set-Content -Path .\perf_test.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+PyYAML>=6.0
+requests>=2.31.0
+'@; Set-Content -Path .\requirements.txt -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+-r requirements.txt
+pytest>=7.4.0
+'@; Set-Content -Path .\requirements-dev.txt -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "$ROOT_DIR"
+VENV_DIR=.venv
+if [ ! -d "$VENV_DIR" ]; then
+  python -m venv "$VENV_DIR"
+fi
+# shellcheck source=/dev/null
+source "$VENV_DIR/bin/activate"
+python -m pip install -U pip
+python -m pip install -r requirements-dev.txt
+
+echo "Running pytest..."
+pytest -q
+
+echo "Running perf_test.py..."
+python perf_test.py
+
+echo "Smoke check client vs server mode..."
+python - <<'PY'
+from src.gateway import Gateway
+from src.config import load_product_types_config
+
+cfg = load_product_types_config('tests/data/product_types.yml')
+client = Gateway(cfg, mode='client'); client.refresh_from_discovery()
+server = Gateway(cfg, mode='server'); server.refresh_from_discovery()
+print('CLIENT keywords S2:', client.get_registry()['S2_MSI_L2A']['keywords'])
+print('SERVER keywords S2:', server.get_registry()['S2_MSI_L2A']['keywords'])
+PY
+
+echo "✅ All checks done"
+'@; Set-Content -Path .\run_tests.sh -Value $content -Encoding UTF8; Set-ItemProperty -Path .\run_tests.sh -Name IsReadOnly -Value $false
+
+
+Ran terminal command: $content = @'
+param(
+    [string]$Python = "python"
+)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $root
+$venv = Join-Path $root '.venv'
+if (-not (Test-Path $venv)) {
+    & $Python -m venv $venv
+}
+$activate = Join-Path $venv 'Scripts\Activate.ps1'
+. $activate
+
+& python -m pip install -U pip
+& python -m pip install -r requirements-dev.txt
+
+Write-Host "Running pytest..."
+& pytest -q
+
+Write-Host "Running perf_test.py..."
+& python perf_test.py
+
+Write-Host "Smoke check client vs server mode..."
+python - <<'PY'
+from src.gateway import Gateway
+from src.config import load_product_types_config
+
+cfg = load_product_types_config('tests/data/product_types.yml')
+client = Gateway(cfg, mode='client'); client.refresh_from_discovery()
+server = Gateway(cfg, mode='server'); server.refresh_from_discovery()
+print('CLIENT keywords S2:', client.get_registry()['S2_MSI_L2A']['keywords'])
+print('SERVER keywords S2:', server.get_registry()['S2_MSI_L2A']['keywords'])
+PY
+
+Write-Host "✅ All checks done"
+'@; Set-Content -Path .\run_tests.ps1 -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = Get-Content .\tests\test_utils.py -Raw;
+$content = $content -replace "def _start_http_server\(content: str, port: int\):","def _start_http_server(content: str, port: int = 0):";
+$content = $content -replace "httpd = HTTPServer\(\(\"localhost\", port\), Handler\)\n    thread = threading.Thread\(target=httpd.serve_forever, daemon=True\)\n    thread.start\(\)\n    return httpd","    httpd = HTTPServer((\"localhost\", port), Handler)\n    thread = threading.Thread(target=httpd.serve_forever, daemon=True)\n    thread.start()\n    return httpd"; 
+$content = $content -replace "def test_load_json_from_source_http\(tmp_path: Path\):\n    payload = \{\\"hello\\": \\"world\\"\}\n    port = 8009\n    httpd = _start_http_server\(json.dumps\(payload\), port\)\n    try:\n        loaded = load_json_from_source\(f\"http://localhost:\\{port\\}/data.json\"\)\n        assert loaded == payload\n    finally:\n        httpd.shutdown\(\)","def test_load_json_from_source_http(tmp_path: Path):\n    payload = {\"hello\": \"world\"}\n    httpd = _start_http_server(json.dumps(payload), port=0)\n    port = httpd.server_address[1]\n    try:\n        loaded = load_json_from_source(f\"http://localhost:{port}/data.json\")\n        assert loaded == payload\n    finally:\n        httpd.shutdown()";
+Set-Content .\tests\test_utils.py -Value $content -Encoding UTF8
+
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/tests/test_utils.py)
+
+Ran terminal command: $content = Get-Content .\tests\test_utils.py -Raw;
+$content = $content -replace "def test_load_json_from_source_http\(tmp_path: Path\):[\s\S]*?finally:\n        httpd.shutdown\(\)","def test_load_json_from_source_http(tmp_path: Path):\n    payload = {\"hello\": \"world\"}\n    httpd = _start_http_server(json.dumps(payload), port=0)\n    port = httpd.server_address[1]\n    try:\n        loaded = load_json_from_source(f\"http://localhost:{port}/data.json\")\n        assert loaded == payload\n    finally:\n        httpd.shutdown()";
+Set-Content .\tests\test_utils.py -Value $content -Encoding UTF8
+
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/tests/test_utils.py)
+
+Ran terminal command: $content = @'
+import json
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+
+import pytest
+
+from src.utils import deep_merge, load_json_from_source
+
+
+def test_deep_merge_nested_and_override():
+    base = {"a": 1, "b": {"c": 2, "d": {"e": 3}}, "list": [1, 2]}
+    override = {"a": 10, "b": {"d": {"f": 4}}, "list": [9]}
+    merged = deep_merge(base, override)
+    assert merged == {
+        "a": 10,
+        "b": {"c": 2, "d": {"e": 3, "f": 4}},
+        "list": [9],
+    }
+    # ensure base not mutated
+    assert base["a"] == 1
+    assert base["b"]["d"] == {"e": 3}
+
+
+def test_deep_merge_non_dict_override_replaces():
+    base = {"a": {"nested": 1}}
+    override = {"a": 5}
+    merged = deep_merge(base, override)
+    assert merged == {"a": 5}
+
+
+def test_load_json_from_source_with_file(tmp_path: Path):
+    data = {"foo": "bar"}
+    file_path = tmp_path / "data.json"
+    file_path.write_text(json.dumps(data), encoding="utf-8")
+    loaded = load_json_from_source(str(file_path))
+    assert loaded == data
+
+
+def test_load_json_from_source_invalid_json_warns(caplog, tmp_path: Path):
+    caplog.set_level("WARNING")
+    file_path = tmp_path / "bad.json"
+    file_path.write_text("not-json", encoding="utf-8")
+    loaded = load_json_from_source(str(file_path))
+    assert loaded == {}
+    assert any("Failed to load external metadata" in rec.message for rec in caplog.records)
+
+
+def test_load_json_from_source_non_dict_root(caplog, tmp_path: Path):
+    caplog.set_level("WARNING")
+    file_path = tmp_path / "list.json"
+    file_path.write_text(json.dumps([1, 2, 3]), encoding="utf-8")
+    loaded = load_json_from_source(str(file_path))
+    assert loaded == {}
+    assert any("root is not a JSON object" in rec.message for rec in caplog.records)
+
+
+def _start_http_server(content: str, port: int = 0):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(content.encode("utf-8"))
+
+        def log_message(self, format, *args):  # noqa: A003
+            return  # silence server logs
+
+    httpd = HTTPServer(("localhost", port), Handler)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    return httpd
+
+
+def test_load_json_from_source_http(tmp_path: Path):
+    payload = {"hello": "world"}
+    httpd = _start_http_server(json.dumps(payload), port=0)
+    port = httpd.server_address[1]
+    try:
+        loaded = load_json_from_source(f"http://localhost:{port}/data.json")
+        assert loaded == payload
+    finally:
+        httpd.shutdown()
+'@; Set-Content -Path .\tests\test_utils.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: New-Item -ItemType File -Path .\src\__init__.py -Force | Out-Null
+
+Ran terminal command: $content = @'
+import logging
+from pathlib import Path
+
+from src.config import load_product_types_config
+from src.gateway import Gateway
+from src.utils import is_server_mode
+
+
+def test_is_server_mode():
+    assert is_server_mode("server")
+    assert is_server_mode("Server")
+    assert not is_server_mode("client")
+
+
+def _load_test_config() -> str:
+    return str(Path(__file__).parent / "data" / "product_types.yml")
+
+
+def test_gateway_client_mode_ignores_overrides():
+    cfg_path = _load_test_config()
+    cfg = load_product_types_config(cfg_path)
+    gw = Gateway(cfg, mode="client")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    # should match discovery (keywords unchanged) and no CUSTOM_ONLY entry
+    assert "S2_MSI_L2A" in reg
+    assert "CUSTOM_ONLY" not in reg
+    assert reg["S2_MSI_L2A"]["keywords"] == ["sentinel", "msi", "l2a"]
+
+
+def test_gateway_server_mode_applies_overrides(tmp_path: Path):
+    cfg_path = _load_test_config()
+    cfg = load_product_types_config(cfg_path)
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+
+    # S2 should have overrides applied
+    s2 = reg["S2_MSI_L2A"]
+    assert s2["description"] == "Override S2 description"
+    assert s2["keywords"] == ["sentinel", "msi", "l2a", "override"]
+    # deep merge nested meta
+    assert s2["meta"]["processingLevel"] == "L2A-OVR"
+    assert s2["meta"]["extra"]["owner"] == "server"
+
+    # L8 overrides should merge meta and replace description
+    l8 = reg["L8_OLI_L1"]
+    assert l8["description"] == "Override L8 description"
+    assert l8["meta"]["processingLevel"] == "L1-OVR"
+    assert l8["meta"]["sensor"] == "OLI"  # new field from override
+
+    # CUSTOM_ONLY should be added even if not discovered
+    custom = reg["CUSTOM_ONLY"]
+    assert custom["title"] == "Custom Only Product"
+
+
+def test_gateway_server_mode_missing_file_warns(caplog, tmp_path: Path):
+    caplog.set_level(logging.WARNING)
+    # Create a config with a missing file reference
+    yml = tmp_path / "product_types.yml"
+    yml.write_text(
+        """
+product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/missing.json
+""",
+        encoding="utf-8",
+    )
+    cfg = load_product_types_config(str(yml))
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    # registry should still have discovered values unchanged
+    assert reg["S2_MSI_L2A"]["description"] == "Discovered description"
+    assert any("External metadata file not found" in rec.message for rec in caplog.records)
+
+
+def test_gateway_server_mode_invalid_json_warns(caplog, tmp_path: Path):
+    caplog.set_level(logging.WARNING)
+    yml = tmp_path / "product_types.yml"
+    overrides_dir = tmp_path / "overrides"
+    overrides_dir.mkdir()
+    bad_json = overrides_dir / "bad.json"
+    bad_json.write_text("not-json", encoding="utf-8")
+    yml.write_text(
+        f"""
+product_types:
+  S2_MSI_L2A:
+    external_metadata: {bad_json.name}
+""",
+        encoding="utf-8",
+    )
+    cfg = load_product_types_config(str(yml))
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    assert reg["S2_MSI_L2A"]["description"] == "Discovered description"
+    assert any("Failed to load external metadata" in rec.message or "root is not a JSON object" in rec.message for rec in caplog.records)
+'@; Set-Content -Path .\tests\test_gateway.py -Value $content -Encoding UTF8
+
+
+Read changed files in [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1)
+
+Read changed files in [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1)
+
+Ran terminal command: powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+Completed with input: powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+
+Ran terminal command: $path = '.\run_tests.ps1'; $content = Get-Content $path -Raw; $content = $content -replace "Write-Host \"Smoke check client vs server mode...\"[\s\S]*?Write-Host","Write-Host \"Smoke check client vs server mode...\"`n& python -c \"from src.gateway import Gateway; from src.config import load_product_types_config; cfg = load_product_types_config('''tests/data/product_types.yml'''); client = Gateway(cfg, mode='''client'''); client.refresh_from_discovery(); server = Gateway(cfg, mode='''server'''); server.refresh_from_discovery(); print('''CLIENT keywords S2:''', client.get_registry()['''S2_MSI_L2A''']['''keywords''']); print('''SERVER keywords S2:''', server.get_registry()['''S2_MSI_L2A''']['''keywords'''])\"`n`nWrite-Host"; Set-Content $path -Value $content -Encoding UTF8
+
+Completed with input: $path = '.\run_tests.ps1'; $content = Get-Content $path -Raw; $content = $content -replace "Write-Host \"Smoke check client vs server mode...\"[\s\S]*?Write-Host","Write-Host \"Smoke check client vs server mode...\"`n& python -c \"from src.gateway import Gateway; from src.config import load_product_types_config; cfg = load_product_types_config('''tests/data/product_types.yml'''); client = Gateway(cfg, mode='''client'''); client.refresh_from_discovery(); server = Gateway(cfg, mode='''server'''); server.refresh_from_discovery(); print('''CLIENT keywords S2:''', client.get_registry()['''S2_MSI_L2A''']['''keywords''']); print('''SERVER keywords S2:''', server.get_registry()['''S2_MSI_L2A''']['''keywords'''])\"`n`nWrite-Host"; Set-Content $path -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+param(
+    [string]$Python = "python"
+)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $root
+$venv = Join-Path $root '.venv'
+if (-not (Test-Path $venv)) {
+    & $Python -m venv $venv
+}
+$activate = Join-Path $venv 'Scripts\Activate.ps1'
+. $activate
+
+& python -m pip install -U pip
+& python -m pip install -r requirements-dev.txt
+
+Write-Host "Running pytest..."
+& pytest -q
+
+Write-Host "Running perf_test.py..."
+& python perf_test.py
+
+Write-Host "Smoke check client vs server mode..."
+& python -c "from src.gateway import Gateway; from src.config import load_product_types_config; cfg=load_product_types_config('tests/data/product_types.yml'); client=Gateway(cfg, mode='client'); client.refresh_from_discovery(); server=Gateway(cfg, mode='server'); server.refresh_from_discovery(); print('CLIENT keywords S2:', client.get_registry()[''S2_MSI_L2A''][''keywords'']); print('SERVER keywords S2:', server.get_registry()[''S2_MSI_L2A''][''keywords''])"
+
+Write-Host "✅ All checks done"
+'@; Set-Content -Path .\run_tests.ps1 -Value $content -Encoding UTF8
+
+
+Ran terminal command: powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+
+Read [](file:///c%3A/Users/v-taotzhang/AppData/Roaming/Code%20-%20Insiders/User/workspaceStorage/baa92c8e64297dd3e53957f447e47525/GitHub.copilot-chat/chat-session-resources/a47e18f3-dd61-49f4-85f3-0a8ebf24ad67/call_jkx3O5YClNS0Z3hi5kOBfuZA__vscode-1769586121912/content.txt)
+
+Ran terminal command: $content = Get-Content .\src\utils.py -Raw;
+$content = $content -replace 'with open\(path, "r", encoding="utf-8"\) as f:', 'with open(path, "r", encoding="utf-8-sig") as f:';
+Set-Content .\src\utils.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = Get-Content .\tests\test_gateway.py -Raw;
+$content = $content -replace 'external_metadata: \{bad_json.name\}','external_metadata: overrides/\{bad_json.name\}' ;
+Set-Content .\tests\test_gateway.py -Value $content -Encoding UTF8
+
+
+Ran terminal command: $content = @'
+param(
+    [string]$Python = "python"
+)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $root
+$venv = Join-Path $root '.venv'
+if (-not (Test-Path $venv)) {
+    & $Python -m venv $venv
+}
+$activate = Join-Path $venv 'Scripts\Activate.ps1'
+. $activate
+
+& python -m pip install -U pip
+& python -m pip install -r requirements-dev.txt
+
+Write-Host "Running pytest..."
+& pytest -q
+
+Write-Host "Running perf_test.py..."
+& python perf_test.py
+
+Write-Host "Smoke check client vs server mode..."
+& python -c "from src.gateway import Gateway; from src.config import load_product_types_config; cfg=load_product_types_config('tests/data/product_types.yml'); client=Gateway(cfg, mode='client'); client.refresh_from_discovery(); server=Gateway(cfg, mode='server'); server.refresh_from_discovery(); print('CLIENT keywords S2:', client.get_registry()['S2_MSI_L2A']['keywords']); print('SERVER keywords S2:', server.get_registry()['S2_MSI_L2A']['keywords'])"
+
+Write-Host "✅ All checks done"
+'@; Set-Content -Path .\run_tests.ps1 -Value $content -Encoding UTF8
+
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/tests/test_gateway.py#70-70), lines 70 to 100
+
+Ran terminal command: $content = @'
+import logging
+from pathlib import Path
+
+from src.config import load_product_types_config
+from src.gateway import Gateway
+from src.utils import is_server_mode
+
+
+def test_is_server_mode():
+    assert is_server_mode("server")
+    assert is_server_mode("Server")
+    assert not is_server_mode("client")
+
+
+def _load_test_config() -> str:
+    return str(Path(__file__).parent / "data" / "product_types.yml")
+
+
+def test_gateway_client_mode_ignores_overrides():
+    cfg_path = _load_test_config()
+    cfg = load_product_types_config(cfg_path)
+    gw = Gateway(cfg, mode="client")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    # should match discovery (keywords unchanged) and no CUSTOM_ONLY entry
+    assert "S2_MSI_L2A" in reg
+    assert "CUSTOM_ONLY" not in reg
+    assert reg["S2_MSI_L2A"]["keywords"] == ["sentinel", "msi", "l2a"]
+
+
+def test_gateway_server_mode_applies_overrides(tmp_path: Path):
+    cfg_path = _load_test_config()
+    cfg = load_product_types_config(cfg_path)
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+
+    # S2 should have overrides applied
+    s2 = reg["S2_MSI_L2A"]
+    assert s2["description"] == "Override S2 description"
+    assert s2["keywords"] == ["sentinel", "msi", "l2a", "override"]
+    # deep merge nested meta
+    assert s2["meta"]["processingLevel"] == "L2A-OVR"
+    assert s2["meta"]["extra"]["owner"] == "server"
+
+    # L8 overrides should merge meta and replace description
+    l8 = reg["L8_OLI_L1"]
+    assert l8["description"] == "Override L8 description"
+    assert l8["meta"]["processingLevel"] == "L1-OVR"
+    assert l8["meta"]["sensor"] == "OLI"  # new field from override
+
+    # CUSTOM_ONLY should be added even if not discovered
+    custom = reg["CUSTOM_ONLY"]
+    assert custom["title"] == "Custom Only Product"
+
+
+def test_gateway_server_mode_missing_file_warns(caplog, tmp_path: Path):
+    caplog.set_level(logging.WARNING)
+    # Create a config with a missing file reference
+    yml = tmp_path / "product_types.yml"
+    yml.write_text(
+        """
+product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/missing.json
+""",
+        encoding="utf-8",
+    )
+    cfg = load_product_types_config(str(yml))
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    # registry should still have discovered values unchanged
+    assert reg["S2_MSI_L2A"]["description"] == "Discovered description"
+    assert any("External metadata file not found" in rec.message for rec in caplog.records)
+
+
+def test_gateway_server_mode_invalid_json_warns(caplog, tmp_path: Path):
+    caplog.set_level(logging.WARNING)
+    yml = tmp_path / "product_types.yml"
+    overrides_dir = tmp_path / "overrides"
+    overrides_dir.mkdir()
+    bad_json = overrides_dir / "bad.json"
+    bad_json.write_text("not-json", encoding="utf-8")
+    yml.write_text(
+        "product_types:\n" "  S2_MSI_L2A:\n" f"    external_metadata: overrides/{bad_json.name}\n",
+        encoding="utf-8",
+    )
+    cfg = load_product_types_config(str(yml))
+    gw = Gateway(cfg, mode="server")
+    gw.refresh_from_discovery()
+    reg = gw.get_registry()
+    assert reg["S2_MSI_L2A"]["description"] == "Discovered description"
+    assert any(
+        "Failed to load external metadata" in rec.message or "root is not a JSON object" in rec.message
+        for rec in caplog.records
+    )
+'@; Set-Content -Path .\tests\test_gateway.py -Value $content -Encoding UTF8
+
+
+Read [](file:///c%3A/Users/v-taotzhang/workspace/case1/v-taotzhang_26_01_28_case1/src/utils.py#30-30), lines 30 to 87
+
+Ran terminal command: powershell -ExecutionPolicy Bypass -File .\run_tests.ps1
+
+Checked workspace, no problems found
+
+Read changed files in the active git repository
+
+Read changed files in the active git repository
+
+Ran terminal command: $todos = @('
+1. Review existing codebase - completed
+2. Design proposal doc - completed
+3. Extend config schema - completed
+4. Implement JSON loader - completed
+5. Implement deep merge - completed
+6. Apply overrides server mode - completed
+7. Add docs and specs - completed
+8. Add tests and run scripts - completed
+9. Perf test script - completed
+'); $todos
+
+## ✅ Summary
+- ✨ Added **external JSON override** support for product type metadata with **client/server mode precedence**.
+- 🔧 Implemented robust **deep merge** and **JSON loader** (local paths, HTTP/HTTPS, BOM-safe).
+- 📚 Delivered **docs** (proposal.md, FEATURE_SPEC.md, README.md) and **one-click verification** scripts (run_tests.sh, run_tests.ps1).
+- ✅ All tests pass (`pytest`), and **perf test** runs (~5.45 ms/product for 2000 items on this run).
+
+---
+
+## 🔧 Key Changes
+| Area | Description | Files |
+|------|-------------|-------|
+| Config schema | `external_metadata` parsing; supports root mapping or `product_types` key | config.py (`load_product_types_config`, `ProductTypesConfig.get_external_metadata_ref`) |
+| Mode handling | Server mode detection unchanged (`is_server_mode`) | utils.py |
+| Deep merge | Recursive dict merge (override wins); lists/scalars replace; non-mutating by default | `src/utils.py::deep_merge` |
+| JSON loader | Loads local (relative to YAML dir) or HTTP/HTTPS; **utf-8-sig** to strip BOM; warns and returns `{}` on failure or non-dict root | `src/utils.py::load_json_from_source` |
+| Gateway overrides | Start from discovery; **server mode** applies per-product `external_metadata` via deep merge; adds entries even if not discovered | gateway.py |
+
+---
+
+## 🧭 How to Use
+### Config (`product_types.yml`)
+```yaml
+product_types:
+  S2_MSI_L2A:
+    external_metadata: overrides/s2_override.json   # relative to the YAML file
+  L8_OLI_L1:
+    external_metadata: https://example.com/overrides/l8.json
+```
+
+### Gateway behavior
+- **Client mode** (`mode="client"`): discovery only; ignores external JSON.
+- **Server mode** (`mode="server"`): discovery first, then `external_metadata` deep-merged per product type (override wins; dicts recurse; lists/scalars replace).
+
+### JSON loader nuances
+- Relative paths resolved from the YAML’s directory (`ProductTypesConfig.config_dir`).
+- Accepts BOM-prefixed JSON (reads with `utf-8-sig`).
+- Non-dict JSON roots are ignored with a warning.
+
+---
+
+## 🧪 Verification
+Run one-click scripts:
+
+- **Windows PowerShell**:
+  ```powershell
+  ./run_tests.ps1
+  ```
+- **Linux/macOS**:
+  ```bash
+  ./run_tests.sh
+  ```
+
+What runs:
+1. Creates/activates .venv
+2. Installs requirements-dev.txt
+3. `pytest -q`
+4. `python perf_test.py`
+5. Smoke check comparing client vs server keywords
+
+✅ Current run output (excerpt):
+```
+11 passed in 2.93s
+ Perf test completed for 2000 product types
+ Total time: 10.8914s; per product: 5.4457 ms
+CLIENT keywords S2: ['sentinel', 'msi', 'l2a']
+SERVER keywords S2: ['sentinel', 'msi', 'l2a', 'override']
+```
+
+---
+
+## 📁 Notable Files
+- config.py — YAML loader & `external_metadata` accessor
+- utils.py — `is_server_mode`, `deep_merge`, `load_json_from_source`
+- gateway.py — server-mode override application
+- test_utils.py, test_gateway.py, `tests/data/*` — unit tests & fixtures
+- perf_test.py — scalability/perf check
+- proposal.md — short design note
+- FEATURE_SPEC.md — schema & behavior spec
+- README.md — quickstart & examples
+- run_tests.sh, run_tests.ps1 — one-click verification
+- requirements.txt, requirements-dev.txt — dependencies (`PyYAML`, `requests`, `pytest`)
+
+---
+
+## 💡 Notes & Tips
+- For HTTP overrides, `requests.get(..., timeout=10)` is used; if `requests` isn’t installed, a warning is logged and overrides are skipped.
+- Missing/invalid/unreachable JSON **never crashes**; warnings are logged via `gateway` or `utils`.
+- Deep merge is non-mutating by default; pass `inplace=True` only if you need to merge into an existing dict safely.
+- Relative paths in `product_types.yml` are resolved from the YAML file’s directory; keep overrides nearby for portability.
+
+---
+
+If you’d like, I can also add type hints for `ProviderDiscovery`, expand logging contexts, or add mypy/ruff configs.
