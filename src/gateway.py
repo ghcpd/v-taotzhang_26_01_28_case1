@@ -3,7 +3,7 @@ from typing import Dict, Any
 
 from .config import ProductTypesConfig
 from .discovery import ProviderDiscovery
-from .utils import is_server_mode
+from .utils import deep_merge, is_server_mode, load_json_from_reference
 
 logger = logging.getLogger("gateway")
 
@@ -24,8 +24,19 @@ class Gateway:
     def refresh_from_discovery(self) -> None:
         """Refresh internal registry from provider discovery (client-mode source of truth)."""
         discovered = ProviderDiscovery().discover_product_types()
-        # Existing behavior: just copy discovered values
         self._registry = {k: dict(v) for k, v in discovered.items()}
+
+        if not is_server_mode(self.mode):
+            return
+
+        for product_type_id, discovered_entry in list(self._registry.items()):
+            external_ref = self.product_types_config.get_external_metadata_ref(product_type_id)
+            if not external_ref:
+                continue
+            override = load_json_from_reference(external_ref, self.product_types_config.config_path)
+            if not override:
+                continue
+            self._registry[product_type_id] = deep_merge(discovered_entry, override)
 
     def get_registry(self) -> Dict[str, Dict[str, Any]]:
         return self._registry
